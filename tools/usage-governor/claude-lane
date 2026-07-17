@@ -1,0 +1,58 @@
+#!/usr/bin/env bash
+# claude-lane — launch Claude Code on the account lane with headroom.
+#   claude-lane main|alt|auto [claude args...]
+# Lanes: main = ~/.claude · alt = ~/.claude-alt (isolated second account).
+# auto picks the lane with the lowest observed plan-usage %, preferring a lane
+# with fresh governor state; falls back to main with a warning.
+# Part of the usage governor (2026-07-14). State: ~/.local/state/claude-usage/.
+
+set -u
+STATE_DIR="$HOME/.local/state/claude-usage"
+choice="${1:-auto}"; shift 2>/dev/null || true
+
+pct_of() {
+  local f="$STATE_DIR/state-$1.json"
+  [ -f "$f" ] || { echo "-1"; return; }
+  /opt/homebrew/bin/python3 - "$f" 2>/dev/null <<'EOF' || echo "-1"
+import json,sys
+def walk(o):
+    out=[]
+    if isinstance(o,dict):
+        for k in ("used_percentage","utilization","percent_used","percentage"):
+            v=o.get(k)
+            if isinstance(v,(int,float)): out.append(v)
+        for v in o.values():
+            if isinstance(v,(dict,list)): out+=walk(v)
+    elif isinstance(o,list):
+        for v in o: out+=walk(v)
+    return out
+st=json.load(open(sys.argv[1]))
+p=walk(st.get("usage") or {})
+print(int(max(p)) if p else -1)
+EOF
+}
+
+case "$choice" in
+  main) dir="$HOME/.claude" ;;
+  alt)  dir="$HOME/.claude-alt" ;;
+  auto)
+    m=$(pct_of main); a=$(pct_of alt)
+    if [ "$a" -ge 0 ] && { [ "$m" -lt 0 ] || [ "$a" -lt "$m" ]; }; then
+      dir="$HOME/.claude-alt"; echo "claude-lane: auto → alt (alt ${a}% vs main ${m}%)" >&2
+    else
+      dir="$HOME/.claude"
+      echo "claude-lane: auto → main (main ${m}% · alt state ${a}% — alt unmeasured lanes need one session or /login first)" >&2
+    fi
+    ;;
+  *) # not a lane word: treat as claude args on auto-selected lane
+    set -- "$choice" "$@"
+    exec "$0" auto "$@"
+    ;;
+esac
+
+# XXXXXXXX: machine-specific keychain suffix for the alt-lane credentials entry — replace with your own.
+if [ "$dir" = "$HOME/.claude-alt" ] && [ ! -s "$HOME/.claude-alt/.credentials.json" ] && ! /usr/bin/security find-generic-password -s "Claude Code-credentials-XXXXXXXX" >/dev/null 2>&1; then
+  echo "claude-lane: WARNING — alt lane appears logged out. Run: CLAUDE_CONFIG_DIR=~/.claude-alt claude auth login" >&2
+fi
+
+CLAUDE_CONFIG_DIR="$dir" exec claude "$@"

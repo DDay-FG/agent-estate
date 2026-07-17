@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<!-- Template: launchd does not expand $HOME. Replace every $HOME with your absolute home path, then install to ~/Library/LaunchAgents/. -->
+<dict>
+  <key>Label</key><string>com.dday.voice-stt</string>
+  <key>ProgramArguments</key>
+  <array>
+    <string>$HOME/voice-stack/.venv/bin/python</string>
+    <string>-m</string><string>uvicorn</string>
+    <string>--app-dir</string><string>$HOME/voice-stack</string>
+    <string>stt_service:app</string>
+    <string>--host</string><string>127.0.0.1</string>
+    <string>--port</string><string>8990</string>
+  </array>
+  <key>WorkingDirectory</key><string>$HOME/voice-stack</string>
+  <key>EnvironmentVariables</key>
+  <dict>
+    <key>PYTHONPATH</key><string>$HOME/voice-stack</string>
+    <key>PATH</key><string>/opt/homebrew/bin:/usr/bin:/bin:/usr/sbin:/sbin</string>
+    <key>HOME</key><string>$HOME</string>
+    <key>VOICE_STT_PARAKEET</key><string>mlx-community/parakeet-tdt-0.6b-v3</string>
+    <key>VOICE_STT_WHISPER</key><string>mlx-community/whisper-large-v3-turbo</string>
+    <key>VOICE_STT_CHUNK_SECONDS</key><string>30</string>
+    <key>VOICE_STT_OVERLAP_SECONDS</key><string>5</string>
+    <key>VOICE_STT_CACHE_LIMIT_BYTES</key><string>536870912</string>
+    <key>VOICE_STT_RESTART_HEADROOM_BYTES</key><string>4294967296</string>
+  </dict>
+  <key>RunAtLoad</key><true/>
+  <key>KeepAlive</key><true/>
+  <key>ThrottleInterval</key><integer>10</integer>
+  <key>StandardOutPath</key><string>$HOME/voice-stack/logs/stt.log</string>
+  <key>StandardErrorPath</key><string>$HOME/voice-stack/logs/stt.log</string>
+</dict>
+</plist>
