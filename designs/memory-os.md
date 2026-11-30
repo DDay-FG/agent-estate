@@ -1,10 +1,10 @@
 # memory-os — shared agent memory plane (sidecars)
 
 Stood up 2026-07-12. This is the **cold-plane sidecar slice** of the Memory OS
-v3 spec (`~/Desktop/forAgents/memory_os_v3_agent_native_spec_and_runbook.md`):
+v3 spec (`memory_os_v3_agent_native_spec_and_runbook.md`):
 two long-running local services that hold **curated, derived memories** shared
 by every agent on the machine — Claude Code, Codex, and (over the tailnet)
-Hermes on fg-backstage. The full v3 build (gateway, Tantivy, provenance
+Hermes on `anchor-host`. The full v3 build (gateway, Tantivy, provenance
 sidecars, ClickHouse, Dagster) remains future work; nothing here blocks it.
 
 ## Services
@@ -57,7 +57,7 @@ time — see memory `docker-desktop-updater-disabled`).
 
 ## Conventions
 
-- Honcho: workspace `fg`; peers `darrell`, `claude-code`, `codex`, `hermes`.
+- Honcho: workspace `main`; peers `darrell`, `claude-code`, `codex`, `hermes`.
   Sessions namespace as `{peer}-{project}`.
 - Hindsight: banks `world` (machine/project facts), `experiences`
   (per-agent episodic), `doctrine` (dday standing directives — mirror of
@@ -67,7 +67,7 @@ time — see memory `docker-desktop-updater-disabled`).
   `experiences`. Do not pipe raw packets; the packet consumer contract in the
   chronicle-evidence skill still applies.
 
-## Hermes wiring (fg-backstage anchor)
+## Hermes wiring (anchor-host)
 
 Services bind 127.0.0.1 only. To expose on the tailnet (dday-gated):
 
@@ -78,7 +78,7 @@ tailscale serve --bg --tcp=18000 tcp://127.0.0.1:8000   # honcho
 
 The deployed `hermes-agent.service` sets `HONCHO_BASE_URL` and `HINDSIGHT_BASE_URL`
 to the anchor's tailnet address (ports 18000 and 18888), peer `hermes`,
-workspace `fg`. `~/hermes/core/memory.py` recalls both stores for private turns,
+workspace `main`. `~/hermes/core/memory.py` recalls both stores for private turns,
 recalls only Hindsight doctrine in Discord, and writes direct Telegram exchanges
 to Honcho. All calls are bounded and fail open.
 
@@ -86,7 +86,7 @@ to Honcho. All calls are bounded and fail open.
 
 - `@honcho-ai/codex-honcho` lifecycle hooks capture Codex turns and inject
   Honcho context at session start/resume/compaction. `~/.honcho/config.json`
-  points the hooks at local `:8000`, workspace `fg`.
+  points the hooks at local `:8000`, workspace `main`.
 - `scripts/honcho_mcp.py` exposes bounded local Honcho recall over stdio.
 - Hindsight's native MCP is registered at `http://127.0.0.1:8888/mcp/`.
 - The package's hosted Honcho MCP default is intentionally removed.
@@ -97,7 +97,7 @@ loaded. Existing sessions can still query the REST services directly.
 ## Claude Code wiring (local, automatic)
 
 - `honcho@honcho` v0.2.5 is enabled at user scope. Its hooks and MCP server use
-  the shared `~/.honcho/config.json` host block `claude_code`, workspace `fg`,
+  the shared `~/.honcho/config.json` host block `claude_code`, workspace `main`,
   endpoint `http://127.0.0.1:8000`.
 - Hindsight's native MCP is enabled at user scope at
   `http://127.0.0.1:8888/mcp/`.

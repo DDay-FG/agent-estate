@@ -23,10 +23,10 @@ surfaces that sit where attention already lives:
 
 ## Topology
 
-- **Anchor** — `fg-backstage` (Arch Linux, Ryzen 9 5900X 24t, 64 GB, RTX 3080
+- **Anchor** — `anchor-host` (Arch Linux, Ryzen 9 5900X 24t, 64 GB, RTX 3080
   10 GB, 1.1 TB free, sleep/suspend masked, Tailscale + sshd + Docker + Ollama
   already running). Hosts: agent daemon, channel adapters, voice pipeline,
-  memory workspace. Reached from Mac via `ssh fg-backstage` (Tailscale
+  memory workspace. Reached from Mac via `ssh anchor-host` (Tailscale
   userspace ProxyCommand, already configured).
 - **Satellite** — MacBook Pro (Apple Silicon, MLX, opensuperwhisper). Rich
   client: dmux/terminal attach, desk dictation, and a second executor when
